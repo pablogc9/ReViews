@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ReViews - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Bienvenido a ReViews</h1>
+        <p>Inicia sesión para ver y crear reseñas.</p>
+        <a href="{{ url_for('google_login') }}" class="google-btn">
+            Iniciar sesión con Google
+        </a>
+    </div>
+</body>
+</html>

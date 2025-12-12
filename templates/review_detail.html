@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle de Reseña: {{ review.establecimiento_nombre }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .container {
+            max-width: 800px;
+            text-align: left;
+        }
+        .detail-section {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .detail-section h3 {
+            border-bottom: 2px solid #4285f4;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+            color: #4285f4;
+        }
+        .image-gallery img {
+            max-width: 100%;
+            height: auto;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.8em;
+            background: #eee;
+            padding: 10px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Detalle de Reseña</h1>
+        <a href="{{ url_for('show_reviews') }}" class="google-btn" style="background-color: #6c757d; margin-bottom: 20px; display: inline-block;">
+            ← Volver a Reseñas
+        </a>
+
+        <div class="detail-section">
+            <h3>{{ review.establecimiento_nombre }} ({{ review.valoracion }} / 5)</h3>
+            <p><strong>Dirección:</strong> {{ review.establecimiento_direccion }}</p>
+            <p><strong>Coordenadas GPS:</strong> (Lon: {{ review.coordenadas_lon }}, Lat: {{ review.coordenadas_lat }})</p>
+        </div>
+
+        <div class="detail-section">
+            <h3>Información de Autoría (Token OAuth)</h3>
+            <p><strong>Autor:</strong> {{ review.autor_nombre }}</p>
+            <p><strong>E-mail:</strong> {{ review.autor_email }}</p>
+            <p><strong>Token Emitido (iat):</strong> {{ review.token_emision_ts.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+            <p><strong>Token Caducidad (exp):</strong> {{ review.token_caducidad_ts.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+            
+            <h4>Token de Identificación OAuth (Completo)</h4>
+            <pre>{{ review.token_oauth }}</pre>
+        </div>
+
+        <div class="detail-section">
+            <h3>Imágenes del Establecimiento</h3>
+            <div class="image-gallery">
+                {% if review.imagen_uris %}
+                    {% for uri in review.imagen_uris %}
+                        <p>Imagen {{ loop.index }}:</p>
+                        <img src="{{ uri }}" alt="Imagen del Establecimiento" style="max-width: 300px; height: auto;">
+                    {% endfor %}
+                {% else %}
+                    <p>No se subieron imágenes para esta reseña.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+Flask
+pymongo
+python-dotenv
+google-auth
+requests
+cloudinary

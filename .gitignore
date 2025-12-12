@@ -1,0 +1,9 @@
+# Archivos de entorno y secretos
+.env
+.env.local
+
+# Dependencias de Python
+__pycache__
+*.pyc
+venv/
+.venv/

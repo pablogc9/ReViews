@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ReViews - Reseñas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/SVSLqlqRUBZ1MMLc6="
+          crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20n6aJtItuH33SF6yR2d/h57iNIXNf5A7jW3K+ef8I0="
+            crossorigin=""></script>
+            
+    <style>
+        .token-data {
+            text-align: left;
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .token-data pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            background: #eee;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .logout-btn {
+            background-color: #dc3545;
+            margin-top: 20px;
+        }
+        .logout-btn:hover {
+            background-color: #c82333;
+        }
+        form {
+            background: #f0f0f5;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-top: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="number"], input[type="file"] {
+            width: 95%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .form-container {
+            max-width: 500px;
+            margin: 20px auto;
+        }
+        .success-message {
+            color: green;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .error-message {
+            color: red;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .review-card {
+            border: 1px solid #ddd; 
+            padding: 15px; 
+            margin-bottom: 10px; 
+            border-radius: 5px; 
+            background: #fff;
+        }
+        #map {
+            height: 400px; /* ALTO CLAVE PARA QUE LEAFLET FUNCIONE */
+            width: 100%; 
+            border: 1px solid #ccc; 
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>¡Hola, {{ user_name }}!</h1>
+        <p>Has iniciado sesión correctamente. Tu aplicación está autenticada.</p>
+
+        {% if message %}
+            <p class="{% if 'éxito' in message %}success-message{% else %}error-message{% endif %}">
+                {{ message }}
+            </p>
+        {% endif %}
+
+        <div class="form-container">
+            <h2>Crear Nueva Reseña</h2>
+            <form action="{{ url_for('create_review') }}" method="POST" enctype="multipart/form-data">
+                <label for="name">Nombre del Establecimiento:</label>
+                <input type="text" id="name" name="name" required><br>
+
+                <label for="address">Dirección Postal:</label>
+                <input type="text" id="address" name="address" required><br>
+
+                <label for="rating">Valoración (0-5):</label>
+                <input type="number" id="rating" name="rating" min="0" max="5" required><br>
+
+                <label for="images">Imágenes (Subida a Cloudinary):</label>
+                <input type="file" id="images" name="images" accept="image/*" multiple><br>
+
+                <button type="submit" class="google-btn" style="width: 100%; background-color: #28a745;">
+                    Guardar Reseña
+                </button>
+            </form>
+        </div>
+        
+        <hr style="width: 100%; margin: 30px 0;">
+        <h2>Mapa de Reseñas</h2>
+
+        <div id="map-container" style="max-width: 800px; margin: 20px auto;">
+            <div id="map">
+                </div>
+
+            <form id="geocode-search-form" style="display: flex; gap: 10px;">
+                <input type="text" id="search-address" placeholder="Buscar dirección para centrar el mapa..." style="flex-grow: 1; padding: 10px;">
+                <button type="submit" class="google-btn" style="background-color: #007bff;">Buscar en Mapa</button>
+            </form>
+        </div>
+        
+        <hr style="width: 100%; margin: 30px 0;">
+        <h2 style="margin-bottom: 20px;">Listado de Reseñas Existentes ({{ reviews | length }} en total)</h2>
+        
+        <div id="review-list" style="max-width: 800px; margin: 0 auto; text-align: left;">
+            {% if reviews %}
+                {% for review in reviews %}
+                    <div class="review-card" 
+                        data-lat="{{ review.coordenadas_lat | default(0) }}" 
+                        data-lon="{{ review.coordenadas_lon | default(0) }}" 
+                        data-name="{{ review.establecimiento_nombre }}">
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="margin: 0; color: #4285f4;">{{ review.establecimiento_nombre }}</h3>
+                            <span style="font-weight: bold; color: {% if review.valoracion | default(0) >= 4 %}green{% elif review.valoracion | default(0) >= 2 %}orange{% else %}red{% endif %};">
+                                Valoración: {{ review.valoracion | default('N/A') }} / 5
+                            </span>
+                        </div>
+                        <p style="margin-top: 5px;">{{ review.establecimiento_direccion }}</p>
+                        <p style="font-size: 0.9em; color: #666;">
+                            Coordenadas: ({{ review.coordenadas_lon | round(5) | default('N/A') }}, {{ review.coordenadas_lat | round(5) | default('N/A') }})
+                        </p>
+                        <a href="{{ url_for('view_review_detail', review_id=review._id) }}" style="font-size: 0.9em; color: #4285f4; text-decoration: none;">Ver Detalle</a>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>Aún no hay reseñas registradas.</p>
+            {% endif %}
+        </div>
+
+        
+        <h2 style="margin-top: 40px;">Datos extraídos del Token (JWT)</h2>
+        <div class="token-data">
+            <p><strong>E-mail del Autor:</strong> {{ user_email }}</p>
+            <p><strong>Nombre del Autor:</strong> {{ user_name }}</p>
+            <p><strong>Fechas y Horas de Emisión (iat):</strong> {{ iat }}</p>
+            <p><strong>Fechas y Horas de Caducidad (exp):</strong> {{ exp }}</p>
+            <p><strong>Token de identificación OAuth:</strong></p>
+            <pre>{{ id_token }}</pre>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="google-btn logout-btn">
+            Cerrar Sesión
+        </a>
+    </div>
+    
+    <script>
+        // Coordenadas de Málaga como centro por defecto
+        const DEFAULT_CENTER = [36.7220, -4.4189]; 
+        
+        // 1. Cargar datos y determinar el centro
+        const reviewData = [];
+        document.querySelectorAll('.review-card').forEach(card => {
+            const lat = parseFloat(card.dataset.lat);
+            const lon = parseFloat(card.dataset.lon);
+            if (!isNaN(lat) && !isNaN(lon)) {
+                reviewData.push({lat, lon, name: card.dataset.name});
+            }
+        });
+        
+        const initialCenter = reviewData.length > 0 
+            ? [reviewData[0].lat, reviewData[0].lon] 
+            : DEFAULT_CENTER;
+        
+        // 2. Inicializar el mapa
+        const map = L.map('map', {
+            center: initialCenter,
+            zoom: 13
+        });
+        
+        // 3. Añadir la capa de tiles
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        // 4. Corregir el tamaño del mapa inmediatamente (Soluciona el mapa en blanco)
+        map.invalidateSize(true); 
+
+        // 5. Añadir Marcadores
+        const allMarkers = [];
+        reviewData.forEach(review => {
+            const marker = L.marker([review.lat, review.lon]).addTo(map)
+                .bindPopup(`<b>${review.name}</b>`);
+            allMarkers.push(marker);
+        });
+        
+        // 6. Ajustar el mapa a los marcadores
+        if (allMarkers.length > 0) {
+            const group = new L.featureGroup(allMarkers);
+            map.fitBounds(group.getBounds().pad(0.2));
+        }
+
+        // Lógica para la búsqueda de Geocoding (Centrar el mapa)
+        document.getElementById('geocode-search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const address = document.getElementById('search-address').value;
+            
+            // Llama al endpoint de Geocoding que creamos en Flask
+            fetch(`/api/geocode?address=${encodeURIComponent(address)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.lat && data.lon) {
+                        map.setView([data.lat, data.lon], 15); // Centrar el mapa y hacer zoom
+                        
+                        // Añadir un marcador temporal para la búsqueda
+                        const searchMarker = L.marker([data.lat, data.lon]).addTo(map).bindPopup(`Búsqueda: ${address}`).openPopup();
+                        
+                        // Opcional: Eliminar marcadores temporales anteriores si es necesario
+                        // No implementamos la limpieza aquí para mantener el código simple.
+                    } else {
+                        alert('No se encontraron coordenadas para la dirección. Intente ser más específico.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error en la búsqueda de geocoding:', error);
+                    alert('Error al conectar con el servicio de geocoding.');
+                });
+        });
+    </script>
+</body>
+</html>
